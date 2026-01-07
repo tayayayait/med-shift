@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  role      String   // 'doctor' or 'hospital'
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  doctorProfile   DoctorProfile?
+  hospitalProfile HospitalProfile?
+  
+  // Schedules posted by Doctor
+  doctorSchedules Schedule[] @relation("DoctorSchedules")
+  
+  // Schedules booked by Hospital
+  hospitalBookings Schedule[] @relation("HospitalBookings")
+}
+
+model DoctorProfile {
+  id        Int     @id @default(autoincrement())
+  userId    Int     @unique
+  user      User    @relation(fields: [userId], references: [id])
+  name      String
+  specialty String
+  bio       String?
+  locations String? 
+}
+
+model HospitalProfile {
+  id        Int     @id @default(autoincrement())
+  userId    Int     @unique
+  user      User    @relation(fields: [userId], references: [id])
+  name      String
+  address   String
+  contact   String?
+}
+
+model Schedule {
+  id        Int      @id @default(autoincrement())
+  
+  doctorId  Int
+  doctor    User     @relation("DoctorSchedules", fields: [doctorId], references: [id])
+  
+  hospitalId Int?
+  hospital   User?   @relation("HospitalBookings", fields: [hospitalId], references: [id])
+
+  startTime DateTime
+  endTime   DateTime
+  
+  status    String   @default("AVAILABLE") 
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  matches   Match[]
+}
+
+model Match {
+  id         Int      @id @default(autoincrement())
+  
+  scheduleId Int
+  schedule   Schedule @relation(fields: [scheduleId], references: [id])
+  
+  doctorId   Int
+  hospitalId Int
+  
+  status     String   @default("PENDING") // PENDING, ACCEPTED, REJECTED, CONFIRMED, COMPLETED
+  
+  requestedAt DateTime @default(now())
+  respondedAt DateTime?
+  confirmedAt DateTime?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
